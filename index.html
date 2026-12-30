@@ -33,37 +33,52 @@ let key='',d=null,tab=0,msg='',find='';
 const app=document.getElementById('app'),nav=document.getElementById('nav');
 const $=(e,h)=>d&&d.lang=='en'?e:h;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const TTL=30*60*1000;let seen=Date.now();
+function save(){seen=Date.now();try{localStorage.setItem('hb',JSON.stringify({k:key,t:seen}))}catch(e){}}
+function saved(){try{const s=JSON.parse(localStorage.getItem('hb'));return s&&Date.now()-s.t<TTL?s.k:''}catch(e){return''}}
+function logout(m=''){try{localStorage.removeItem('hb')}catch(e){}d=null;key='';msg=m;find='';tab=0;draw()}
+function touch(){if(!d)return;if(Date.now()-seen>TTL)logout('30 minute ho gaye, dobara login karein');else save()}
+['click','input'].forEach(n=>addEventListener(n,touch,true));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)touch()});
+setInterval(()=>{if(d&&Date.now()-seen>TTL)logout('30 minute ho gaye, dobara login karein')},60000);
 const day=t=>t?new Date(t*1000).toLocaleDateString('en-IN'):'-';
-async function call(a,x={}){try{const r=await(await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({a,key,...x})})).json();msg=r.err||(a=='me'?msg:'✅ Done');return r}catch(e){msg='Network error';return{err:1}}}
-async function load(){const r=await call('me');if(!r.err)d=r;draw()}
+async function call(a,x={}){try{const r=await(await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({a,key,...x})})).json();msg=r.err||(a=='me'?msg:'✅ Done');if(d&&(r.err=='Wrong key'||r.err=='Banned'))logout(r.err);return r}catch(e){msg='Network error';return{err:1}}}
+async function load(){const k=key,r=await call('me');if(k!==key)return;if(!r.err)d=r;draw()}
 async function act(a,x){await call(a,x);load()}
 async function login(){const el=document.getElementById('k');key=el.value.trim();msg='';
 if(key)await load();
-if(!d){const box=document.getElementById('k');box.value=key;box.style.borderColor='var(--bad)';
+if(d)save();
+else{const box=document.getElementById('k');box.value=key;box.style.borderColor='var(--bad)';
 box.parentElement.animate([0,-12,12,-9,9,-5,5,0].map(x=>({transform:`translateX(${x}px)`})),450);navigator.vibrate&&navigator.vibrate(200)}}
 function eye(btn){const el=document.getElementById('k');el.type=el.type=='password'?'text':'password';btn.textContent=el.type=='password'?'👁':'🙈'}
-async function paste(){const el=document.getElementById('k');try{el.value=(await navigator.clipboard.readText()).trim()}catch(e){el.focus();document.getElementById('hint').textContent='Box ko daba kar rakhein aur Paste chunein'}}
+async function paste(){const el=document.getElementById('k');try{el.value=(await navigator.clipboard.readText()).trim()}catch(e){el.value='';el.focus();document.getElementById('hint').textContent='Telegram ne paste block kiya hai. Box ko daba kar rakhein aur Paste chunein, ya bot me /start bhej kar Open Panel dabayein (auto login).'}}
 function filter(){const q=find.trim().toLowerCase();let n=0;
 document.querySelectorAll('[data-id]').forEach(c=>{const ok=!q||c.dataset.name.includes(q)||(/^\d+$/.test(q)&&c.dataset.id.endsWith(q));c.hidden=!ok;if(ok)n++});
 const none=document.getElementById('none');if(none)none.hidden=n>0}
-function upload(){const f=document.getElementById('f').files[0];if(!f||f.size>500000){msg='File chunein (max 500 KB)';return draw()}const r=new FileReader();r.onload=()=>act('upload',{name:f.name,data:r.result.split(',')[1]});r.readAsDataURL(f)}
+function upload(){const f=document.getElementById('f').files[0];
+const bad=!f?'Pehle file chunein':!/\.(py|js|zip)$/i.test(f.name)?'Sirf .py .js .zip file chalegi':!f.size?'File khaali hai':f.size>500000?'File 500 KB se badi hai':'';
+if(bad){msg=bad;return draw()}
+const r=new FileReader();r.onload=()=>act('upload',{name:f.name,data:r.result.split(',')[1]});r.onerror=()=>{msg='File padh nahi paye';draw()};r.readAsDataURL(f);msg='⏳ Upload ho raha hai...';draw()}
 const b=(t,fn)=>`<button onclick="${fn}">${t}</button>`;
 const card=(t,sub,more='')=>`<div class="g"><b>${esc(t)}</b><br><small>${esc(sub)}</small>${more}</div>`;
 const user=[
 ()=>d.bots.map(x=>card(x.name,x.status,`<pre id="l${x.id}">${esc(x.log)}</pre><div class="chips">${['start','stop','restart','delete'].map(o=>b(o,`act('ctl',{id:${x.id},op:'${o}'})`)).join('')}${b('📋 Copy',`navigator.clipboard.writeText(document.getElementById('l${x.id}').textContent)`)}</div>`)).join('')||card($('No bots yet','Abhi koi bot nahi'),''),
-()=>`<div class="g"><input type="file" id="f" accept=".py,.js,.zip"><button class="go" onclick="upload()">🚀 ${$('Host now','Host karein')}</button><small>ZIP: main.py / main.js + requirements.txt. Max 500 KB.</small></div>`,
+()=>`<div class="g"><input type="file" id="f"><button class="go" onclick="upload()">🚀 ${$('Host now','Host karein')}</button><small>ZIP: main.py / main.js + requirements.txt. Max 500 KB.</small></div>`,
 ()=>d.aiMax?`<div class="g"><input id="t" type="password" placeholder="Bot token (BotFather)"><textarea id="p" rows="4" placeholder="${$('Describe your bot','Bot ke baare me likhein')}"></textarea><button class="go" onclick="act('ai',{token:t.value,prompt:p.value})">✨ ${$('Create bot','Bot banayein')}</button><small>AI bots left: ${d.aiLeft}/${d.aiMax}</small></div>`:card('🔒 Premium',$('AI builder is for premium users','AI builder sirf premium users ke liye')),
 ()=>card('👤 '+d.name,'ID '+d.uid,`<p>Plan: ${esc(d.plan)}<br>Expiry: ${d.plan=='free'?'-':day(d.until)}<br>Bots: ${d.bots.length}/${d.max}<br>AI: ${d.aiLeft}/${d.aiMax}<br>Joined: ${day(d.joined)}</p><pre>${esc(d.key)}</pre><div class="chips">${b('📋 Copy key','navigator.clipboard.writeText(d.key)')}${b('🌐 English / Hindi',"act('lang')")}</div>`)];
 const owner=[
-()=>card('🤖 '+d.running+' bots running',d.users.length+' users')+d.pending.map(x=>card('⚠️ '+x.name,'User '+x.uid,`<pre>${esc(x.log)}</pre><div class="chips">${b('✅ Approve',`act('approve',{id:${x.id},ok:true})`)}${b('❌ Reject',`act('approve',{id:${x.id},ok:false})`)}</div>`)).join(''),
+()=>card('🤖 '+d.running+' bots running',d.users.length+' users')+card('🛠 Maintenance: '+(d.maint?'ON':'OFF'),'ON hone par user upload, AI aur start nahi kar sakte',`<div class="chips">${b(d.maint?'✅ Band karein':'🛠 Chalu karein',"act('maint')")}</div>`)+d.pending.map(x=>card('⚠️ '+x.name,'User '+x.uid,`<pre>${esc(x.log)}</pre><div class="chips">${b('✅ Approve',`act('approve',{id:${x.id},ok:true})`)}${b('❌ Reject',`act('approve',{id:${x.id},ok:false})`)}</div>`)).join(''),
+()=>d.bots.map(x=>card(x.name,'User '+x.uid+' | '+x.status,`<div class="chips">${['stop','start','restart','delete'].map(o=>b(o,`act('octl',{id:${x.id},op:'${o}'})`)).join('')}</div>`)).join('')||card('No bots','Abhi koi bot nahi'),
 ()=>`<input id="q" placeholder="🔍 Naam ya ID ke last 4/6 digit" value="${esc(find)}" oninput="find=this.value;filter()">`+d.users.map(u=>`<div class="g" data-id="${esc(u.uid)}" data-name="${esc(String(u.name||'').toLowerCase())}"><b>${esc(u.name)}</b><br><small>${esc(u.uid+' | '+u.plan+' | '+u.bots+' bots'+(u.banned?' | banned':''))}</small><div class="chips">${['premium','pro'].map(p=>b(p+' 30d',`act('grant',{uid:${u.uid},plan:'${p}'})`)).join('')}${b(u.banned?'Unban':'🚫 Ban',`act('ban',{uid:${u.uid}})`)}</div></div>`).join('')+`<p id="none" hidden><small>Koi user nahi mila</small></p>`];
 function draw(){
-const head=`<div class="row"><div class="av">🤖</div><b class="sp">Bot Hosting</b>${d?b('🔄','load()')+b('🚪',"d=null;key='';msg='';find='';draw()"):''}</div><p><small>${esc(msg)}</small></p>`;
+const head=`<div class="row"><div class="av">🤖</div><b class="sp">Bot Hosting</b>${d?b('🔄','load()')+b('🚪','logout()'):''}</div><p><small>${esc(msg)}</small></p>${d&&!d.owner&&d.maint?card('🛠 Maintenance',$('Upload, AI and start are paused','Upload, AI aur start abhi band hain')):''}`;
 if(!d){nav.style.display='none';app.innerHTML=head+`<div class="g"><div class="row"><input class="sp" id="k" type="password" autocomplete="off" placeholder="🔑 Access key" onkeydown="if(event.key=='Enter')login()"><button onclick="eye(this)" aria-label="Show key">👁</button></div><button style="width:100%" onclick="paste()">📋 Paste key</button><button class="go" onclick="login()">Login</button><small id="hint">Key bot ke /start ya Profile button se milegi.</small></div>`;return}
-const names=d.owner?['📊 Home','👥 Users']:['🏠 Home','📤 Upload','✨ AI','👤 Profile'];
+const names=d.owner?['📊 Home','🤖 Bots','👥 Users']:['🏠 Home','📤 Upload','✨ AI','👤 Profile'];
 app.innerHTML=head+(d.owner?owner:user)[tab%names.length]();nav.style.display='flex';filter();
 nav.innerHTML=names.map((n,i)=>`<button class="${i==tab?'on':''}" onclick="tab=${i};msg='';draw()">${n}</button>`).join('')}
 draw();
+{const h=location.hash.match(/[#&]k=([0-9a-f]{32})(&|$)/);key=saved()||(h?h[1]:'');
+if(key)load().then(()=>{if(d)save()})}
 </script><style>
 .av{animation:bob 1.6s ease-in-out infinite;cursor:pointer}
 @keyframes bob{50%{translate:0 -6px}}
