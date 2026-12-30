@@ -27,7 +27,7 @@ nav button{flex:1;border:0;background:none;font-size:11px;padding:6px 0;color:va
 nav button.on{color:#fff;background:linear-gradient(135deg,#7c3aed,#db2777);border-radius:20px}
 </style></head><body><main id="app"></main><nav id="nav"></nav>
 <script>
-const API="https://YOUR-WORKER.workers.dev";
+const API="https://hostbot-api.kumarankush71178.workers.dev";
 let key='',d=null,tab=0,msg='';
 const app=document.getElementById('app'),nav=document.getElementById('nav');
 const $=(e,h)=>d&&d.lang=='en'?e:h;
@@ -55,4 +55,27 @@ const names=d.owner?['📊 Home','👥 Users']:['🏠 Home','📤 Upload','✨ A
 app.innerHTML=head+(d.owner?owner:user)[tab%names.length]();nav.style.display='flex';
 nav.innerHTML=names.map((n,i)=>`<button class="${i==tab?'on':''}" onclick="tab=${i};msg='';draw()">${n}</button>`).join('')}
 draw();
-</script></body></html>
+</script><style>
+.av{animation:bob 1.6s ease-in-out infinite;cursor:pointer}
+@keyframes bob{50%{translate:0 -6px}}
+@media(prefers-reduced-motion:reduce){.av{animation:none}}
+</style>
+<script>
+const r=n=>Math.random()*n*2-n;
+function dance(){
+  const a=document.querySelector('#app .av');
+  if(a&&!matchMedia('(prefers-reduced-motion:reduce)').matches)a.animate([
+    {transform:'none'},
+    {transform:`translate(${r(14)}px,${r(10)}px) rotate(${r(35)}deg) scale(1.2)`},
+    {transform:`translate(${r(14)}px,${r(8)}px) rotate(${r(35)}deg)`},
+    {transform:Math.random()<.3?'rotate(360deg)':'none'}
+  ],{duration:900,easing:'ease-in-out'});
+  setTimeout(dance,1200+Math.random()*2000);
+}
+dance();
+document.addEventListener('click',e=>{
+  const a=e.target.closest('.av');
+  if(a)a.animate([{transform:'none'},{transform:'translateY(-18px) rotate(360deg) scale(1.3)'},{transform:'rotate(360deg)'}],700);
+});
+</script>
+</body></html>
