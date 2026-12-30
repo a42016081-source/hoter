@@ -1,0 +1,58 @@
+<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bot Hosting Panel</title>
+<meta name="claude:search" content="A demo preview of a Telegram Mini App style bot hosting panel with glass cards, key login, user and owner dashboards, AI bot builder and plans, in English or Hindi.">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f3efff;--glass:rgba(255,255,255,.7);--ink:#1d1238;--mut:#6d6391;--line:rgba(90,60,180,.15);--p:#7c3aed;--pk:#ec4899;--ok:#059669;--wait:#d97706;--bad:#e11d48}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0d0821;--glass:rgba(255,255,255,.07);--ink:#f5f1ff;--mut:#a89fce;--line:rgba(255,255,255,.12);--p:#a78bfa;--pk:#f472b6;--ok:#34d399;--wait:#fbbf24;--bad:#fb7185}}
+*{box-sizing:border-box;margin:0}:root{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+body{background:radial-gradient(circle at 0 0,rgba(124,58,237,.4),transparent 45%),radial-gradient(circle at 100% 35%,rgba(236,72,153,.28),transparent 45%),var(--bg);background-attachment:fixed;color:var(--ink);font:14px/1.5 Outfit,'Noto Sans Devanagari',sans-serif;min-height:100vh}
+main{max-width:430px;margin:auto;padding:18px 16px 110px}
+h2{font-size:18px;margin:22px 0 10px}small{color:var(--mut)}
+button,input,textarea{font:inherit;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+button{cursor:pointer;font-weight:600}button:active{transform:scale(.96)}
+input,textarea{width:100%;margin:6px 0}
+.go{width:100%;border:0;color:#fff;background:linear-gradient(100deg,#7c3aed,#db2777);padding:14px;margin-top:8px;box-shadow:0 10px 24px -8px #a21caf}
+.g{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(16px);border-radius:22px;padding:15px;margin:10px 0}
+.row{display:flex;align-items:center;gap:11px}.sp{flex:1}
+.av{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;font-size:21px;color:#fff;background:linear-gradient(135deg,#7c3aed,#ec4899);flex:none}
+.pill{font-size:12px;font-weight:600;color:var(--c);border:1px solid var(--c);border-radius:99px;padding:2px 10px}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}.chips button{font-size:12px;padding:6px 12px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.grid .g{margin:0;text-align:center;padding:12px 4px}
+.ring{width:74px;height:74px;border-radius:50%;margin:0 auto 6px;display:grid;place-items:center;background:conic-gradient(var(--p) calc(var(--v)*1%),var(--line) 0)}
+.ring b{width:60px;height:60px;border-radius:50%;background:var(--bg);display:grid;place-items:center}
+pre{background:#160d30;color:#fda4af;border-radius:13px;padding:11px;font-size:11px;overflow-x:auto;margin:10px 0 6px}
+nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:410px;margin:auto;display:flex;padding:6px;border-radius:26px;background:var(--bg);border:1px solid var(--line);box-shadow:0 10px 30px rgba(20,0,60,.35)}
+nav button{flex:1;border:0;background:none;font-size:11px;padding:6px 0;color:var(--mut)}nav span{display:block;font-size:19px}
+nav button.on{color:#fff;background:linear-gradient(135deg,#7c3aed,#db2777);border-radius:20px}
+</style></head><body><main id="app"></main><nav id="nav"></nav>
+<script>
+const API="https://YOUR-WORKER.workers.dev";
+let key='',d=null,tab=0,msg='';
+const app=document.getElementById('app'),nav=document.getElementById('nav');
+const $=(e,h)=>d&&d.lang=='en'?e:h;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const day=t=>t?new Date(t*1000).toLocaleDateString('en-IN'):'-';
+async function call(a,x={}){try{const r=await(await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({a,key,...x})})).json();msg=r.err||(a=='me'?msg:'✅ Done');return r}catch(e){msg='Network error';return{err:1}}}
+async function load(){const r=await call('me');if(!r.err)d=r;draw()}
+async function act(a,x){await call(a,x);load()}
+async function login(){key=document.getElementById('k').value.trim();msg='';await load()}
+function upload(){const f=document.getElementById('f').files[0];if(!f||f.size>500000){msg='File chunein (max 500 KB)';return draw()}const r=new FileReader();r.onload=()=>act('upload',{name:f.name,data:r.result.split(',')[1]});r.readAsDataURL(f)}
+const b=(t,fn)=>`<button onclick="${fn}">${t}</button>`;
+const card=(t,sub,more='')=>`<div class="g"><b>${esc(t)}</b><br><small>${esc(sub)}</small>${more}</div>`;
+const user=[
+()=>d.bots.map(x=>card(x.name,x.status,`<pre id="l${x.id}">${esc(x.log)}</pre><div class="chips">${['start','stop','restart','delete'].map(o=>b(o,`act('ctl',{id:${x.id},op:'${o}'})`)).join('')}${b('📋 Copy',`navigator.clipboard.writeText(document.getElementById('l${x.id}').textContent)`)}</div>`)).join('')||card($('No bots yet','Abhi koi bot nahi'),''),
+()=>`<div class="g"><input type="file" id="f" accept=".py,.js,.zip"><button class="go" onclick="upload()">🚀 ${$('Host now','Host karein')}</button><small>ZIP: main.py / main.js + requirements.txt. Max 500 KB.</small></div>`,
+()=>d.aiMax?`<div class="g"><input id="t" type="password" placeholder="Bot token (BotFather)"><textarea id="p" rows="4" placeholder="${$('Describe your bot','Bot ke baare me likhein')}"></textarea><button class="go" onclick="act('ai',{token:t.value,prompt:p.value})">✨ ${$('Create bot','Bot banayein')}</button><small>AI bots left: ${d.aiLeft}/${d.aiMax}</small></div>`:card('🔒 Premium',$('AI builder is for premium users','AI builder sirf premium users ke liye')),
+()=>card('👤 '+d.name,'ID '+d.uid,`<p>Plan: ${esc(d.plan)}<br>Expiry: ${d.plan=='free'?'-':day(d.until)}<br>Bots: ${d.bots.length}/${d.max}<br>AI: ${d.aiLeft}/${d.aiMax}<br>Joined: ${day(d.joined)}</p><pre>${esc(d.key)}</pre><div class="chips">${b('📋 Copy key','navigator.clipboard.writeText(d.key)')}${b('🌐 English / Hindi',"act('lang')")}</div>`)];
+const owner=[
+()=>card('🤖 '+d.running+' bots running',d.users.length+' users')+d.pending.map(x=>card('⚠️ '+x.name,'User '+x.uid,`<pre>${esc(x.log)}</pre><div class="chips">${b('✅ Approve',`act('approve',{id:${x.id},ok:true})`)}${b('❌ Reject',`act('approve',{id:${x.id},ok:false})`)}</div>`)).join(''),
+()=>d.users.map(u=>card(u.name,u.uid+' | '+u.plan+' | '+u.bots+' bots'+(u.banned?' | banned':''),`<div class="chips">${['premium','pro'].map(p=>b(p+' 30d',`act('grant',{uid:${u.uid},plan:'${p}'})`)).join('')}${b(u.banned?'Unban':'🚫 Ban',`act('ban',{uid:${u.uid}})`)}</div>`)).join('')];
+function draw(){
+const head=`<div class="row"><div class="av">🤖</div><b class="sp">Bot Hosting</b>${d?b('🔄','load()')+b('⏻',"d=null;key='';msg='';draw()"):''}</div><p><small>${esc(msg)}</small></p>`;
+if(!d){nav.style.display='none';app.innerHTML=head+`<div class="g"><input id="k" type="password" placeholder="🔑 Access key"><button class="go" onclick="login()">Login</button><small>Key bot ke /start ya Profile button se milegi.</small></div>`;return}
+const names=d.owner?['📊 Home','👥 Users']:['🏠 Home','📤 Upload','✨ AI','👤 Profile'];
+app.innerHTML=head+(d.owner?owner:user)[tab%names.length]();nav.style.display='flex';
+nav.innerHTML=names.map((n,i)=>`<button class="${i==tab?'on':''}" onclick="tab=${i};msg='';draw()">${n}</button>`).join('')}
+draw();
+</script></body></html>
