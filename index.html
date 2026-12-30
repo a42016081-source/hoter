@@ -27,6 +27,9 @@ nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-b
 nav button{flex:1;border:0;background:none;font-size:11px;padding:6px 0;color:var(--mut)}nav span{display:block;font-size:19px}
 nav button.on{color:#fff;background:linear-gradient(135deg,#7c3aed,#db2777);border-radius:20px}
 [hidden]{display:none!important}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e;animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.35}}
+[hidden]{display:none!important}
 </style></head><body><main id="app"></main><nav id="nav"></nav>
 <script>
 const API="https://hostbot-api.kumarankush71178.workers.dev";
@@ -70,8 +73,13 @@ if(bad){msg=bad;return draw()}
 const r=new FileReader();r.onload=()=>act('upload',{name:f.name,data:r.result.split(',')[1]});r.onerror=()=>{msg='File padh nahi paye';draw()};r.readAsDataURL(f);msg='⏳ Upload ho raha hai...';draw()}
 const b=(t,fn)=>`<button onclick="${fn}">${t}</button>`;
 const card=(t,sub,more='')=>`<div class="g"><b>${esc(t)}</b><br><small>${esc(sub)}</small>${more}</div>`;
+function since(t){const m=Math.max(0,Math.floor((Date.now()/1000-t)/60)),dd=Math.floor(m/1440),h=Math.floor(m/60)%24;return (dd?dd+'d ':'')+(dd||h?h+'h ':'')+m%60+'m'}
+setInterval(()=>document.querySelectorAll('[data-up]').forEach(e=>e.textContent=since(+e.dataset.up)),30000);
+function botCard(x){const id=Number(x.id),run=x.status=='running',log=String(x.log||''),up=log.match(/^UP:(\d+)\n?/),text=log.replace(/^UP:\d+\n?/,''),bad=x.status=='error'||x.status=='pending';
+const state=run?`<span class="dot"></span> Online${up?` : <span data-up="${up[1]}">${since(+up[1])}</span>`:''}`:esc(x.status);
+return `<div class="g"><b>${esc(x.name)}</b><br><small>${state}</small><pre id="l${id}"${bad?'':' hidden'}>${esc(text)}</pre><div class="chips">${['start','stop','restart','delete'].map(o=>b(o,`act('ctl',{id:${id},op:'${o}'})`)).join('')}${b('📜 Logs',`const p=document.getElementById('l${id}');p.hidden=!p.hidden`)}${b('📋 Copy',`navigator.clipboard.writeText(document.getElementById('l${id}').textContent)`)}</div></div>`}
 const user=[
-()=>d.bots.map(x=>card(x.name,x.status,`<pre id="l${x.id}">${esc(x.log)}</pre><div class="chips">${['start','stop','restart','delete'].map(o=>b(o,`act('ctl',{id:${x.id},op:'${o}'})`)).join('')}${b('📋 Copy',`navigator.clipboard.writeText(document.getElementById('l${x.id}').textContent)`)}</div>`)).join('')||card($('No bots yet','Abhi koi bot nahi'),''),
+()=>d.bots.map(botCard).join('')||card($('No bots yet','Abhi koi bot nahi'),''),
 ()=>`<div class="g"><input type="file" id="f"><button class="go" onclick="upload()">🚀 ${$('Host now','Host karein')}</button><small>ZIP: main.py / main.js + requirements.txt. Max 500 KB.</small></div>`,
 ()=>d.aiMax?`<div class="g"><input id="t" type="password" placeholder="Bot token (BotFather)"><textarea id="p" rows="4" placeholder="${$('Describe your bot','Bot ke baare me likhein')}"></textarea><button class="go" onclick="act('ai',{token:t.value,prompt:p.value})">✨ ${$('Create bot','Bot banayein')}</button><small>AI bots left: ${d.aiLeft}/${d.aiMax}</small></div>`:card('🔒 Premium',$('AI builder is for premium users','AI builder sirf premium users ke liye')),
 ()=>card('👤 '+d.name,'ID '+d.uid,`<p>Plan: ${esc(d.plan)}<br>Expiry: ${d.plan=='free'?'-':day(d.until)}<br>Bots: ${d.bots.length}/${d.max}<br>AI: ${d.aiLeft}/${d.aiMax}<br>Joined: ${day(d.joined)}</p><pre>${esc(d.key)}</pre><div class="chips">${b('📋 Copy key','navigator.clipboard.writeText(d.key)')}${b('♻️ '+$('Reset key','Key badlein'),'rotate()')}${b('🌐 English / Hindi',"act('lang')")}</div>`)];
