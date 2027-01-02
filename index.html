@@ -68,7 +68,7 @@ function composer(){const u=d.users.find(x=>x.uid==to);return `<div class="g"><b
 async function rotate(){if(!confirm($('Change key? The old key stops working.','Key badlein? Purani key band ho jayegi.')))return
 const r=await call('newkey');if(!r.err){d=r;key=r.key;save();msg='✅ Nayi key ban gayi'}draw()}
 function upload(){const f=document.getElementById('f').files[0];
-const bad=!f?'Pehle file chunein':!/\.(py|js|zip)$/i.test(f.name)?'Sirf .py .js .zip file chalegi':!f.size?'File khaali hai':f.size>500000?'File 500 KB se badi hai':'';
+const bad=!f?'Pehle file chunein':!/\.(py|js|zip)$/i.test(f.name)?'Sirf .py .js .zip file chalegi':!f.size?'File khaali hai':f.size>(d.plan=='free'?500000:1000000)?'File badi hai (Free 500 KB, Paid 1 MB)':'';
 if(bad){msg=bad;return draw()}
 const r=new FileReader();r.onload=()=>act('upload',{name:f.name,data:r.result.split(',')[1]});r.onerror=()=>{msg='File padh nahi paye';draw()};r.readAsDataURL(f);msg='⏳ Upload ho raha hai...';draw()}
 const b=(t,fn)=>`<button onclick="${fn}">${t}</button>`;
@@ -92,7 +92,7 @@ async function pay(plan){const r=await call('buy',{plan,months:mon});if(!r.err)m
 function buy(){const u='https://t.me/LEGEND_BLACKHATZ';window.Telegram?.WebApp?.openTelegramLink?Telegram.WebApp.openTelegramLink(u):location.href=u}
 const user=[
 ()=>d.bots.map(botCard).join('')||card($('No bots yet','Abhi koi bot nahi'),''),
-()=>`<div class="g"><input type="file" id="f"><button class="go" onclick="upload()">🚀 ${$('Host now','Host karein')}</button><small>ZIP: main.py / main.js + requirements.txt. Max 500 KB.</small></div>`,
+()=>`<div class="g"><input type="file" id="f"><button class="go" onclick="upload()">🚀 ${$('Host now','Host karein')}</button><small>ZIP: main.py / main.js + requirements.txt. Max ${d.plan=='free'?'500 KB':'1 MB'}.</small></div>`,
 ()=>d.aiMax?`<div class="g"><input id="t" type="password" placeholder="Bot token (BotFather)"><textarea id="p" rows="4" placeholder="${$('Describe your bot','Bot ke baare me likhein')}"></textarea><button class="go" onclick="act('ai',{token:t.value,prompt:p.value})">✨ ${$('Create bot','Bot banayein')}</button><small>AI bots left: ${d.aiLeft}/${d.aiMax}</small></div>`:premiumCard(),
 ()=>card('👤 '+d.name,'ID '+d.uid,`<p>Plan: ${esc(d.plan)}<br>Expiry: ${d.plan=='free'?'-':day(d.until)}<br>Bots: ${d.bots.length}/${d.max}<br>AI: ${d.aiLeft}/${d.aiMax}<br>Joined: ${day(d.joined)}</p><pre>${esc(d.key)}</pre><div class="chips">${b('📋 Copy key','navigator.clipboard.writeText(d.key)')}${b('♻️ '+$('Reset key','Key badlein'),'rotate()')}${b('🌐 English / Hindi',"act('lang')")}</div>`)+premiumCard()];
 const owner=[
